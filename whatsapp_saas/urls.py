@@ -20,6 +20,9 @@ urlpatterns = [
     path("avatar/", include("avatar.urls")),
     path("advanced_filters/", include("advanced_filters.urls")),
     #
+    # APIs do projeto
+    path("api/webhooks/whatsapp/", include("whatsapp.urls")),
+    #
     path("api/", include(main_router.urls)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
