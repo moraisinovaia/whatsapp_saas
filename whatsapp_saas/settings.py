@@ -37,10 +37,19 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     #
-    # Apps
+    # Apps do boilerplate
     'avatar',
     'front_assets',
     'home',
+    #
+    # Apps do projeto
+    'accounts',
+    'companies',
+    'whatsapp',
+    'billing',
+    'automations',
+    'audit',
+    'dashboard',
     #
     # Libs
     'advanced_filters',
@@ -49,8 +58,8 @@ INSTALLED_APPS = [
     'django_browser_reload',
     'django_object_actions',
     'django_filters',
-	'drf_spectacular',
-	'drf_spectacular_sidecar',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
     'import_export',
     'novadata_utils',
     'rest_framework',
@@ -146,7 +155,7 @@ SPECTACULAR_SETTINGS = {
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     #
-	'SWAGGER_UI_DIST': 'SIDECAR',  
+    'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
 }
