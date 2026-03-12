@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: whatsapp_saas
+      POSTGRES_USER: whatsapp_saas
+      POSTGRES_PASSWORD: whatsapp_saas_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6381:6379"
+
+  django:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.django
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://whatsapp_saas:whatsapp_saas_dev@db:5432/whatsapp_saas
+    volumes:
+      - .:/app
+      - static_files:/app/static
+      - media_files:/app/media
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn whatsapp_saas.wsgi:application --bind 0.0.0.0:8000 --workers 3 --reload"
+
+  n8n:
+    image: n8nio/n8n:latest
+    restart: always
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=db
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=n8n
+      - DB_POSTGRESDB_USER=whatsapp_saas
+      - DB_POSTGRESDB_PASSWORD=whatsapp_saas_dev
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=admin123
+    volumes:
+      - n8n_data:/home/node/.n8n
+    ports:
+      - "5679:5678"
+    depends_on:
+      - db
+      - redis
+
+  nginx:
+    image: nginx:alpine
+    restart: always
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf
+      - static_files:/app/static
+      - media_files:/app/media
+    ports:
+      - "8081:80"
+    depends_on:
+      - django
+
+volumes:
+  postgres_data:
+  static_files:
+  media_files:
+  n8n_data:
