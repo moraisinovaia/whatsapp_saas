@@ -1,0 +1,69 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dashboard_content %}
+<div class="flex items-center justify-between mb-16">
+    <h2 class="text-xl font-semibold text-neutral-100">Templates de Mensagem</h2>
+    <a href="{% url 'dashboard:template_create' %}" class="btn primary h-40">+ Novo Template</a>
+</div>
+
+<div class="card p-0">
+    <div class="table-basic">
+        <table>
+            <thead>
+                <tr>
+                    <th><p>Nome</p></th>
+                    <th><p>Tipo</p></th>
+                    <th><p>Status</p></th>
+                    <th><p>Atualizado</p></th>
+                    <th><p>Ações</p></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for template in templates %}
+                <tr>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <p class="font-semibold">{{ template.name }}</p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <p>{{ template.get_template_type_display }}</p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            {% if template.is_active %}
+                            <span class="badge">Ativo</span>
+                            {% else %}
+                            <span class="badge" style="background: #fee2e2; color: #991b1b;">Inativo</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <p class="text-neutral-60">{{ template.updated_at|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 td-container justify-end gap-8">
+                            <a href="{% url 'dashboard:template_edit' template.pk %}" class="btn secondary">
+                                <svg><use xlink:href="#icon_pen"></use></svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        <div class="px-8 py-32 td-container justify-center">
+                            <p class="text-neutral-40">Nenhum template cadastrado. Crie o primeiro!</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

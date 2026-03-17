@@ -35,6 +35,12 @@ class Contact(models.Model):
     name = models.CharField('Nome', max_length=255, blank=True)
     phone = models.CharField('Telefone', max_length=20)
     whatsapp_id = models.CharField('WhatsApp ID', max_length=100)
+    cpf_cnpj = models.CharField(
+        'CPF/CNPJ',
+        max_length=18,
+        blank=True,
+        default='',
+    )
     created_at = models.DateTimeField('Criado em', auto_now_add=True)
     updated_at = models.DateTimeField('Atualizado em', auto_now=True)
 
@@ -50,7 +56,20 @@ class Contact(models.Model):
 class Conversation(models.Model):
     STATUS_CHOICES = [
         ('open', 'Aberta'),
+        ('pending', 'Pendente'),
         ('closed', 'Fechada'),
+    ]
+
+    MODE_CHOICES = [
+        ('bot', 'Bot'),
+        ('human', 'Humano'),
+        ('hybrid', 'Híbrido'),
+    ]
+
+    SOURCE_CHOICES = [
+        ('whatsapp', 'WhatsApp'),
+        ('chatwoot', 'Chatwoot'),
+        ('internal', 'Interno'),
     ]
 
     company = models.ForeignKey(
@@ -65,8 +84,72 @@ class Conversation(models.Model):
         related_name='conversations',
         verbose_name='Contato',
     )
-    status = models.CharField('Status', max_length=20, choices=STATUS_CHOICES, default='open')
-    last_message_at = models.DateTimeField('Última Mensagem', null=True, blank=True)
+    whatsapp_account = models.ForeignKey(
+        'whatsapp.WhatsAppAccount',
+        on_delete=models.SET_NULL,
+        related_name='conversations',
+        verbose_name='Conta WhatsApp',
+        null=True,
+        blank=True,
+    )
+    status = models.CharField(
+        'Status',
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='open',
+    )
+    mode = models.CharField(
+        'Modo de atendimento',
+        max_length=20,
+        choices=MODE_CHOICES,
+        default='bot',
+    )
+    source = models.CharField(
+        'Origem principal',
+        max_length=20,
+        choices=SOURCE_CHOICES,
+        default='whatsapp',
+    )
+    subject = models.CharField(
+        'Assunto',
+        max_length=255,
+        blank=True,
+    )
+    chatwoot_conversation_id = models.CharField(
+        'ID da conversa no Chatwoot',
+        max_length=100,
+        blank=True,
+        null=True,
+    )
+    assigned_agent_name = models.CharField(
+        'Atendente responsável',
+        max_length=255,
+        blank=True,
+    )
+    handoff_reason = models.CharField(
+        'Motivo da transferência',
+        max_length=255,
+        blank=True,
+    )
+    is_handoff_requested = models.BooleanField(
+        'Transferência solicitada',
+        default=False,
+    )
+    last_message_at = models.DateTimeField(
+        'Última Mensagem',
+        null=True,
+        blank=True,
+    )
+    closed_at = models.DateTimeField(
+        'Fechada em',
+        null=True,
+        blank=True,
+    )
+    metadata_json = models.JSONField(
+        'Metadados',
+        default=dict,
+        blank=True,
+    )
     created_at = models.DateTimeField('Criado em', auto_now_add=True)
     updated_at = models.DateTimeField('Atualizado em', auto_now=True)
 
@@ -76,7 +159,7 @@ class Conversation(models.Model):
         ordering = ['-last_message_at']
 
     def __str__(self):
-        return f'{self.contact} - {self.status}'
+        return f'{self.contact} - {self.status} - {self.mode}'
 
 
 class Message(models.Model):
@@ -84,13 +167,16 @@ class Message(models.Model):
         ('inbound', 'Recebida'),
         ('outbound', 'Enviada'),
     ]
+
     STATUS_CHOICES = [
         ('received', 'Recebida'),
+        ('queued', 'Na fila'),
         ('sent', 'Enviada'),
         ('delivered', 'Entregue'),
         ('read', 'Lida'),
         ('failed', 'Falhou'),
     ]
+
     TYPE_CHOICES = [
         ('text', 'Texto'),
         ('image', 'Imagem'),
@@ -98,6 +184,22 @@ class Message(models.Model):
         ('audio', 'Áudio'),
         ('video', 'Vídeo'),
         ('template', 'Template'),
+        ('interactive', 'Interativa'),
+        ('system', 'Sistema'),
+    ]
+
+    SOURCE_CHOICES = [
+        ('whatsapp', 'WhatsApp'),
+        ('chatwoot', 'Chatwoot'),
+        ('n8n', 'n8n'),
+        ('internal', 'Interno'),
+    ]
+
+    SENDER_TYPE_CHOICES = [
+        ('customer', 'Cliente'),
+        ('bot', 'Bot'),
+        ('human', 'Humano'),
+        ('system', 'Sistema'),
     ]
 
     company = models.ForeignKey(
@@ -118,12 +220,65 @@ class Message(models.Model):
         related_name='messages',
         verbose_name='Contato',
     )
-    direction = models.CharField('Direção', max_length=10, choices=DIRECTION_CHOICES)
-    message_type = models.CharField('Tipo', max_length=20, choices=TYPE_CHOICES, default='text')
-    provider_message_id = models.CharField('ID do Provedor', max_length=255, blank=True, null=True)
-    content = models.TextField('Conteúdo', blank=True)
-    status = models.CharField('Status', max_length=20, choices=STATUS_CHOICES, default='received')
-    raw_payload_json = models.JSONField('Payload Bruto', default=dict, blank=True)
+    direction = models.CharField(
+        'Direção',
+        max_length=10,
+        choices=DIRECTION_CHOICES,
+    )
+    sender_type = models.CharField(
+        'Tipo de remetente',
+        max_length=20,
+        choices=SENDER_TYPE_CHOICES,
+        default='customer',
+    )
+    source = models.CharField(
+        'Origem',
+        max_length=20,
+        choices=SOURCE_CHOICES,
+        default='whatsapp',
+    )
+    message_type = models.CharField(
+        'Tipo',
+        max_length=20,
+        choices=TYPE_CHOICES,
+        default='text',
+    )
+    provider_message_id = models.CharField(
+        'ID do Provedor',
+        max_length=255,
+        blank=True,
+        null=True,
+    )
+    chatwoot_message_id = models.CharField(
+        'ID da mensagem no Chatwoot',
+        max_length=100,
+        blank=True,
+        null=True,
+    )
+    content = models.TextField(
+        'Conteúdo',
+        blank=True,
+    )
+    media_url = models.URLField(
+        'URL da mídia',
+        blank=True,
+    )
+    status = models.CharField(
+        'Status',
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='received',
+    )
+    raw_payload_json = models.JSONField(
+        'Payload Bruto',
+        default=dict,
+        blank=True,
+    )
+    metadata_json = models.JSONField(
+        'Metadados',
+        default=dict,
+        blank=True,
+    )
     created_at = models.DateTimeField('Criado em', auto_now_add=True)
     updated_at = models.DateTimeField('Atualizado em', auto_now=True)
 

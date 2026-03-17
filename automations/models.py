@@ -63,3 +63,60 @@ class AutomationRule(models.Model):
 
     def __str__(self):
         return f'{self.name} - {self.get_trigger_display()}'
+
+
+class AgentConfig(models.Model):
+    company = models.OneToOneField(
+        'companies.Company',
+        on_delete=models.CASCADE,
+        related_name='agent_config',
+        verbose_name='Empresa',
+    )
+    agent_name = models.CharField(
+        'Nome do agente',
+        max_length=100,
+        default='Assistente',
+    )
+    tone_of_voice = models.CharField(
+        'Tom de voz',
+        max_length=100,
+        default='Profissional e cordial',
+    )
+    prompt_base = models.TextField(
+        'Prompt base',
+        blank=True,
+        default='',
+    )
+    transfer_to_human_enabled = models.BooleanField(
+        'Transferência para humano habilitada',
+        default=True,
+    )
+    handoff_message = models.TextField(
+        'Mensagem de transferência',
+        blank=True,
+        default='Vou encaminhar você para um atendente humano.',
+    )
+    out_of_hours_message = models.TextField(
+        'Mensagem fora do horário',
+        blank=True,
+        default='No momento estamos fora do horário de atendimento. Retornaremos assim que possível.',
+    )
+    is_active = models.BooleanField(
+        'Agente ativo',
+        default=True,
+    )
+    created_at = models.DateTimeField(
+        'Criado em',
+        auto_now_add=True,
+    )
+    updated_at = models.DateTimeField(
+        'Atualizado em',
+        auto_now=True,
+    )
+
+    class Meta:
+        verbose_name = 'Configuração do Agente'
+        verbose_name_plural = 'Configurações do Agente'
+
+    def __str__(self):
+        return f'{self.company.name} - {self.agent_name}'

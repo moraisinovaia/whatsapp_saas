@@ -1,0 +1,212 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dashboard_content %}
+
+<div class="flex items-start justify-between mb-24">
+    <div>
+        <h1 class="text-3xl font-bold text-neutral-100">Integrações</h1>
+        <p class="text-sm text-neutral-60 mt-8">
+            Status das integrações da empresa
+            <span class="font-semibold text-neutral-90">{{ company.name }}</span>
+        </p>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;" class="mb-24">
+
+    <div class="card p-24">
+        <div class="flex items-start justify-between mb-16">
+            <div>
+                <p class="text-sm text-neutral-60">WhatsApp Oficial</p>
+                <h3 class="text-lg font-semibold text-neutral-100 mt-8">Canal principal</h3>
+            </div>
+
+            {% if whatsapp_account %}
+                <span class="badge">Conectado</span>
+            {% else %}
+                <span class="badge">Não conectado</span>
+            {% endif %}
+        </div>
+
+        {% if whatsapp_account %}
+            <p class="text-sm text-neutral-60">Número vinculado</p>
+            <p class="text-base font-semibold text-neutral-100 mt-4">
+                {{ whatsapp_account.display_phone|default:whatsapp_account.phone_number_id }}
+            </p>
+
+            <p class="text-sm text-neutral-60 mt-16">Business Account ID</p>
+            <p class="text-sm text-neutral-90 mt-4">
+                {{ whatsapp_account.business_account_id }}
+            </p>
+        {% else %}
+            <p class="text-sm text-neutral-60">
+                Nenhuma conta de WhatsApp ativa vinculada a esta empresa.
+            </p>
+        {% endif %}
+
+        <div class="mt-20">
+            <a href="#" class="btn secondary h-40">Gerenciar conexão</a>
+        </div>
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-start justify-between mb-16">
+            <div>
+                <p class="text-sm text-neutral-60">Asaas</p>
+                <h3 class="text-lg font-semibold text-neutral-100 mt-8">Pagamentos</h3>
+            </div>
+
+            {% if asaas_customer_count > 0 %}
+                <span class="badge">Ativo</span>
+            {% else %}
+                <span class="badge">Configuração</span>
+            {% endif %}
+        </div>
+
+        <p class="text-sm text-neutral-60">Clientes sincronizados</p>
+        <p class="text-2xl font-bold text-neutral-100 mt-8">
+            {{ asaas_customer_count }}
+        </p>
+
+        <p class="text-sm text-neutral-60 mt-16">
+            {% if asaas_customer_count > 0 %}
+                Integração com clientes já utilizada pela empresa.
+            {% else %}
+                A integração ainda não possui clientes sincronizados.
+            {% endif %}
+        </p>
+
+        <div class="mt-20">
+            <a href="#" class="btn secondary h-40">Configurar Asaas</a>
+        </div>
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-start justify-between mb-16">
+            <div>
+                <p class="text-sm text-neutral-60">n8n</p>
+                <h3 class="text-lg font-semibold text-neutral-100 mt-8">Automações</h3>
+            </div>
+
+            <span class="badge">{{ n8n_status }}</span>
+        </div>
+
+        <p class="text-sm text-neutral-60">
+            Camada de automação operacional da plataforma.
+        </p>
+
+        <p class="text-sm text-neutral-60 mt-16">Situação</p>
+        <p class="text-base font-semibold text-neutral-100 mt-4">
+            Fluxos preparados para operação
+        </p>
+
+        <div class="mt-20">
+            <a href="#" class="btn secondary h-40">Ver automações</a>
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;" class="mb-24">
+
+    <div class="card p-24">
+        <div class="flex items-center justify-between mb-16">
+            <h3 class="text-lg font-semibold text-neutral-100">Último webhook recebido</h3>
+            {% if last_webhook %}
+                <span class="badge">Registrado</span>
+            {% else %}
+                <span class="badge">Sem eventos</span>
+            {% endif %}
+        </div>
+
+        {% if last_webhook %}
+            <div class="flex flex-col gap-12">
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-neutral-70">Origem</p>
+                    <p class="text-sm font-semibold text-neutral-100">{{ last_webhook.source }}</p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-neutral-70">Tipo do evento</p>
+                    <p class="text-sm font-semibold text-neutral-100">{{ last_webhook.event_type }}</p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-neutral-70">Recebido em</p>
+                    <p class="text-sm font-semibold text-neutral-100">{{ last_webhook.created_at }}</p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <p class="text-sm text-neutral-70">Processado</p>
+                    <p class="text-sm font-semibold text-neutral-100">
+                        {% if last_webhook.processed %}Sim{% else %}Não{% endif %}
+                    </p>
+                </div>
+            </div>
+        {% else %}
+            <p class="text-sm text-neutral-60">
+                Ainda não houve webhook registrado para esta empresa.
+            </p>
+        {% endif %}
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-center justify-between mb-16">
+            <h3 class="text-lg font-semibold text-neutral-100">Resumo operacional</h3>
+            <span class="badge">Ambiente atual</span>
+        </div>
+
+        <div class="flex flex-col gap-12">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">Empresa ativa</p>
+                <span class="badge">{% if company.is_active %}Sim{% else %}Não{% endif %}</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">WhatsApp conectado</p>
+                <span class="badge">{% if whatsapp_account %}Sim{% else %}Não{% endif %}</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">Asaas ativo</p>
+                <span class="badge">{% if asaas_customer_count > 0 %}Sim{% else %}Não{% endif %}</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">n8n operacional</p>
+                <span class="badge">{{ n8n_status }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-24">
+    <div class="flex items-center justify-between mb-16">
+        <h3 class="text-lg font-semibold text-neutral-100">Próximas ações recomendadas</h3>
+        <span class="badge">Onboarding</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        <div>
+            <p class="text-sm font-semibold text-neutral-90">1. Conectar WhatsApp</p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Vincule o número oficial para começar a receber mensagens no sistema.
+            </p>
+        </div>
+
+        <div>
+            <p class="text-sm font-semibold text-neutral-90">2. Configurar pagamentos</p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Ative o fluxo de cobranças para acompanhar pagamentos por empresa.
+            </p>
+        </div>
+
+        <div>
+            <p class="text-sm font-semibold text-neutral-90">3. Publicar automações</p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Valide os fluxos do n8n para operação assistida e automática.
+            </p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

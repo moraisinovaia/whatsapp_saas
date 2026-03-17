@@ -1,0 +1,261 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dashboard_content %}
+
+<div class="flex items-start justify-between mb-24">
+    <div>
+        <h1 class="text-3xl font-bold text-neutral-100">Dashboard</h1>
+        <p class="text-sm text-neutral-60 mt-8">
+            Visão geral da operação da empresa
+            <span class="font-semibold text-neutral-90">{{ company.name }}</span>
+        </p>
+    </div>
+
+    <div class="flex gap-8">
+        <a href="{% url 'dashboard:template_create' %}" class="btn primary h-40">
+            Novo template
+        </a>
+        <a href="{% url 'dashboard:charge_list' %}" class="btn secondary h-40">
+            Ver cobranças
+        </a>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;" class="mb-24">
+
+    <div class="card p-24">
+        <div class="flex items-start justify-between mb-16">
+            <div>
+                <p class="text-sm text-neutral-60">WhatsApp</p>
+                <h3 class="text-lg font-semibold text-neutral-100 mt-8">Canal principal</h3>
+            </div>
+            <span class="badge">Online</span>
+        </div>
+
+        <p class="text-sm text-neutral-60">
+            Canal conectado para atendimento, continuidade de conversas e operação da empresa.
+        </p>
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-start justify-between mb-16">
+            <div>
+                <p class="text-sm text-neutral-60">Asaas</p>
+                <h3 class="text-lg font-semibold text-neutral-100 mt-8">Pagamentos</h3>
+            </div>
+            <span class="badge">Ativo</span>
+        </div>
+
+        <p class="text-sm text-neutral-60">
+            Fluxo de cobranças e acompanhamento financeiro disponível para a empresa atual.
+        </p>
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-start justify-between mb-16">
+            <div>
+                <p class="text-sm text-neutral-60">n8n</p>
+                <h3 class="text-lg font-semibold text-neutral-100 mt-8">Automações</h3>
+            </div>
+            <span class="badge">OK</span>
+        </div>
+
+        <p class="text-sm text-neutral-60">
+            Fluxos preparados para automação de atendimento, mensagens e cobrança.
+        </p>
+    </div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;" class="mb-24">
+
+    <div class="card p-24">
+        <p class="text-sm text-neutral-60">Contatos</p>
+        <p class="text-3xl font-bold text-primary-pure mt-8">{{ total_contacts }}</p>
+        <p class="text-sm text-neutral-60 mt-8">Base atual de contatos da empresa.</p>
+    </div>
+
+    <div class="card p-24">
+        <p class="text-sm text-neutral-60">Conversas</p>
+        <p class="text-3xl font-bold text-primary-pure mt-8">{{ total_conversations }}</p>
+        <p class="text-sm text-neutral-60 mt-8">Histórico de conversas registradas.</p>
+    </div>
+
+    <div class="card p-24">
+        <p class="text-sm text-neutral-60">Mensagens</p>
+        <p class="text-3xl font-bold text-primary-pure mt-8">{{ total_messages }}</p>
+        <p class="text-sm text-neutral-60 mt-8">Volume de mensagens processadas.</p>
+    </div>
+
+    <div class="card p-24">
+        <p class="text-sm text-neutral-60">Cobranças</p>
+        <p class="text-3xl font-bold text-primary-pure mt-8">{{ total_charges }}</p>
+        <p class="text-sm text-neutral-60 mt-8">Cobranças já registradas no sistema.</p>
+    </div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;" class="mb-24">
+
+    <div class="card p-24">
+        <div class="flex items-center justify-between mb-16">
+            <h3 class="text-lg font-semibold text-neutral-100">Mensagens recentes</h3>
+            <a href="{% url 'dashboard:contact_list' %}" class="text-sm text-primary-pure">
+                Ver contatos
+            </a>
+        </div>
+
+        {% for msg in recent_messages %}
+            <div class="py-12 border-b border-neutral-10">
+                <div class="flex items-center justify-between gap-12">
+                    <p class="text-sm font-semibold text-neutral-90">
+                        {{ msg.contact.name|default:msg.contact.phone }}
+                    </p>
+                    <span class="badge">{{ msg.get_direction_display }}</span>
+                </div>
+
+                <p class="text-sm text-neutral-60 mt-8">
+                    {{ msg.content|truncatewords:15 }}
+                </p>
+            </div>
+        {% empty %}
+            <p class="text-sm text-neutral-60">
+                Nenhuma mensagem ainda.
+            </p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Quando sua empresa começar a receber mensagens pelo WhatsApp, elas aparecerão aqui.
+            </p>
+        {% endfor %}
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-center justify-between mb-16">
+            <h3 class="text-lg font-semibold text-neutral-100">Cobranças recentes</h3>
+            <a href="{% url 'dashboard:charge_list' %}" class="text-sm text-primary-pure">
+                Ver cobranças
+            </a>
+        </div>
+
+        {% for charge in recent_charges %}
+            <div class="py-12 border-b border-neutral-10">
+                <div class="flex items-center justify-between gap-12">
+                    <p class="text-sm font-semibold text-neutral-90">
+                        {{ charge.contact.name|default:charge.contact.phone }}
+                    </p>
+                    <p class="text-sm font-semibold text-neutral-100">
+                        R$ {{ charge.amount }}
+                    </p>
+                </div>
+
+                <div class="mt-8 flex items-center justify-between">
+                    <p class="text-sm text-neutral-60">
+                        {% if charge.due_date %}Vencimento: {{ charge.due_date }}{% endif %}
+                    </p>
+                    <span class="badge">{{ charge.get_status_display }}</span>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-sm text-neutral-60">
+                Nenhuma cobrança ainda.
+            </p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Gere sua primeira cobrança para começar a acompanhar pagamentos da empresa.
+            </p>
+        {% endfor %}
+    </div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;" class="mb-24">
+
+    <div class="card p-24">
+        <div class="flex items-center justify-between mb-16">
+            <h3 class="text-lg font-semibold text-neutral-100">Resumo operacional</h3>
+            <span class="badge">Ambiente atual</span>
+        </div>
+
+        <div class="flex flex-col gap-12">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">Empresa ativa</p>
+                <span class="badge">{% if company.is_active %}Sim{% else %}Não{% endif %}</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">Templates ativos</p>
+                <span class="badge">{{ templates_count|default:0 }}</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">Integração WhatsApp</p>
+                <span class="badge">OK</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-neutral-70">Integração Asaas</p>
+                <span class="badge">OK</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-24">
+        <div class="flex items-center justify-between mb-16">
+            <h3 class="text-lg font-semibold text-neutral-100">Ações rápidas</h3>
+            <span class="badge">Operação</span>
+        </div>
+
+        <div class="flex flex-col gap-12">
+            <a href="{% url 'dashboard:template_create' %}" class="text-sm text-primary-pure">
+                + Criar novo template
+            </a>
+
+            <a href="{% url 'dashboard:template_list' %}" class="text-sm text-primary-pure">
+                Ver templates cadastrados
+            </a>
+
+            <a href="{% url 'dashboard:contact_list' %}" class="text-sm text-primary-pure">
+                Ver contatos da empresa
+            </a>
+
+            <a href="{% url 'dashboard:charge_list' %}" class="text-sm text-primary-pure">
+                Acompanhar cobranças
+            </a>
+
+            <a href="{% url 'dashboard:integrations' %}" class="text-sm text-primary-pure">
+                Ver integrações
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<div class="card p-24">
+    <div class="flex items-center justify-between mb-16">
+        <h3 class="text-lg font-semibold text-neutral-100">Próximas ações recomendadas</h3>
+        <span class="badge">Onboarding</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        <div>
+            <p class="text-sm font-semibold text-neutral-90">1. Configurar templates</p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Estruture as respostas padrão para cobrança, confirmação e atendimento.
+            </p>
+        </div>
+
+        <div>
+            <p class="text-sm font-semibold text-neutral-90">2. Conectar integrações</p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Valide WhatsApp, Asaas e automações para operar com estabilidade.
+            </p>
+        </div>
+
+        <div>
+            <p class="text-sm font-semibold text-neutral-90">3. Acompanhar a operação</p>
+            <p class="text-sm text-neutral-60 mt-8">
+                Monitore mensagens, cobranças e eventos para garantir continuidade.
+            </p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

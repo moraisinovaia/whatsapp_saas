@@ -1,206 +1,255 @@
 import json
-import logging
 
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
-from audit.models import WebhookEvent
-from .models import WhatsAppAccount, Contact, Conversation, Message
+from whatsapp.models import WhatsAppAccount, Contact, Conversation, Message
+from whatsapp.serializers import (
+    WhatsAppSendMessageSerializer,
+    MessageContextSerializer,
+    RecentMessageSerializer,
+)
+from whatsapp.services.conversation_service import (
+    register_inbound_message,
+    register_outbound_message,
+)
+from whatsapp.services.meta_api import send_whatsapp_text_message
 
-logger = logging.getLogger(__name__)
+
+def _get_meta_verify_token() -> str:
+    return getattr(settings, 'WHATSAPP_WEBHOOK_VERIFY_TOKEN', '')
+
+
+def _extract_messages(payload: dict) -> list[dict]:
+    results = []
+
+    for entry in payload.get('entry', []):
+        for change in entry.get('changes', []):
+            value = change.get('value', {})
+            metadata = value.get('metadata', {})
+            phone_number_id = metadata.get('phone_number_id')
+
+            contacts = value.get('contacts', [])
+            messages = value.get('messages', [])
+
+            contact_name = ''
+            wa_id = ''
+            if contacts:
+                contact_name = contacts[0].get('profile', {}).get('name', '') or ''
+                wa_id = contacts[0].get('wa_id', '') or ''
+
+            for message in messages:
+                message_type = message.get('type', 'text')
+                provider_message_id = message.get('id')
+                from_number = message.get('from', '') or wa_id
+
+                content = ''
+                if message_type == 'text':
+                    content = message.get('text', {}).get('body', '') or ''
+                else:
+                    content = f'[Mensagem {message_type}]'
+
+                results.append({
+                    'phone_number_id': phone_number_id,
+                    'whatsapp_id': wa_id or from_number,
+                    'phone': from_number,
+                    'name': contact_name,
+                    'provider_message_id': provider_message_id,
+                    'message_type': message_type,
+                    'content': content,
+                    'raw_payload_json': message,
+                })
+
+    return results
 
 
 @csrf_exempt
-@require_http_methods(["GET", "POST"])
-def whatsapp_webhook(request):
+def whatsapp_webhook(request: HttpRequest):
     if request.method == 'GET':
-        return verify_webhook(request)
-    return process_webhook(request)
+        mode = request.GET.get('hub.mode')
+        token = request.GET.get('hub.verify_token')
+        challenge = request.GET.get('hub.challenge')
+
+        if mode == 'subscribe' and token == _get_meta_verify_token():
+            return HttpResponse(challenge)
+
+        return HttpResponse("Forbidden", status=403)
+
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+
+    payload = json.loads(request.body.decode('utf-8'))
+    messages_data = _extract_messages(payload)
+    processed = []
+
+    for item in messages_data:
+        whatsapp_account = WhatsAppAccount.objects.filter(
+            phone_number_id=item['phone_number_id'],
+            is_active=True
+        ).select_related('company').first()
+
+        if not whatsapp_account:
+            continue
+
+        company = whatsapp_account.company
+
+        contact, conversation, message = register_inbound_message(
+            company=company,
+            whatsapp_id=item['whatsapp_id'],
+            phone=item['phone'],
+            name=item['name'],
+            content=item['content'],
+            provider_message_id=item['provider_message_id'],
+            raw_payload_json=item['raw_payload_json'],
+            message_type=item['message_type'],
+            whatsapp_account=whatsapp_account,
+            source='whatsapp',
+        )
+
+        processed.append(message.id)
+
+    return JsonResponse({
+        "success": True,
+        "processed": processed
+    })
 
 
-def verify_webhook(request):
-    """
-    Verificação do webhook pela Meta.
-    A Meta envia um GET com hub.mode, hub.verify_token e hub.challenge.
-    Se o token bater, devolve o challenge.
-    """
-    mode = request.GET.get('hub.mode')
-    token = request.GET.get('hub.verify_token')
-    challenge = request.GET.get('hub.challenge')
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def send_message(request: HttpRequest):
+    serializer = WhatsAppSendMessageSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
 
-    if mode == 'subscribe' and token:
-        # Busca uma conta que tenha esse verify_token
-        account = WhatsAppAccount.objects.filter(
-            verify_token_ref=token,
-            is_active=True,
-        ).first()
+    company_id = serializer.validated_data['company_id']
+    contact_id = serializer.validated_data['contact_id']
+    message_text = serializer.validated_data['message']
 
-        if account:
-            logger.info(f'Webhook verificado para conta: {account}')
-            return HttpResponse(challenge, status=200)
+    contact = Contact.objects.filter(
+        id=contact_id,
+        company_id=company_id,
+    ).first()
 
-    logger.warning(f'Falha na verificação do webhook. Token: {token}')
-    return HttpResponse('Forbidden', status=403)
+    if not contact:
+        return Response(
+            {"detail": "Contato não encontrado para esta empresa."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
 
-
-def process_webhook(request):
-    """
-    Processa mensagens recebidas do WhatsApp.
-    Salva o evento bruto, identifica a empresa, cria contato/conversa e salva a mensagem.
-    """
-    try:
-        payload = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({'error': 'Invalid JSON'}, status=400)
-
-    # Salva o evento bruto antes de qualquer processamento
-    webhook_event = WebhookEvent.objects.create(
-        source='whatsapp',
-        event_type='incoming',
-        payload_json=payload,
+    conversation = (
+        Conversation.objects
+        .filter(company_id=company_id, contact=contact, status__in=['open', 'pending'])
+        .order_by('-last_message_at', '-created_at')
+        .first()
     )
 
-    try:
-        entry = payload.get('entry', [])
-        if not entry:
-            return JsonResponse({'status': 'ok'}, status=200)
+    if not conversation:
+        return Response(
+            {"detail": "Conversa aberta não encontrada para este contato."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
 
-        for entry_item in entry:
-            changes = entry_item.get('changes', [])
-            for change in changes:
-                value = change.get('value', {})
-                metadata = value.get('metadata', {})
-                phone_number_id = metadata.get('phone_number_id', '')
-
-                # Identifica a empresa pela conta de WhatsApp
-                account = WhatsAppAccount.objects.filter(
-                    phone_number_id=phone_number_id,
-                    is_active=True,
-                ).select_related('company').first()
-
-                if not account:
-                    logger.warning(f'Conta não encontrada para phone_number_id: {phone_number_id}')
-                    continue
-
-                company = account.company
-
-                # Atualiza o webhook_event com a empresa
-                webhook_event.company = company
-                webhook_event.save(update_fields=['company'])
-
-                # Processa mensagens recebidas
-                messages = value.get('messages', [])
-                for msg in messages:
-                    _process_inbound_message(company, msg, value)
-
-                # Processa atualizações de status
-                statuses = value.get('statuses', [])
-                for status_update in statuses:
-                    _process_status_update(company, status_update)
-
-        webhook_event.processed = True
-        webhook_event.save(update_fields=['processed'])
-
-    except Exception as e:
-        logger.error(f'Erro ao processar webhook: {e}')
-        webhook_event.error_message = str(e)
-        webhook_event.save(update_fields=['error_message'])
-
-    return JsonResponse({'status': 'ok'}, status=200)
-
-
-def _process_inbound_message(company, msg, value):
-    """
-    Processa uma mensagem recebida: cria contato, conversa e salva a mensagem.
-    """
-    from_number = msg.get('from', '')
-    wa_id = msg.get('from', '')
-    msg_id = msg.get('id', '')
-    msg_type = msg.get('type', 'text')
-    timestamp = msg.get('timestamp', '')
-
-    # Extrai o nome do contato se disponível
-    contacts_info = value.get('contacts', [])
-    contact_name = ''
-    if contacts_info:
-        profile = contacts_info[0].get('profile', {})
-        contact_name = profile.get('name', '')
-
-    # Cria ou busca o contato
-    contact, created = Contact.objects.get_or_create(
-        company=company,
-        whatsapp_id=wa_id,
-        defaults={
-            'name': contact_name,
-            'phone': from_number,
-        },
-    )
-    if not created and contact_name and not contact.name:
-        contact.name = contact_name
-        contact.save(update_fields=['name'])
-
-    # Cria ou busca a conversa
-    conversation, _ = Conversation.objects.get_or_create(
-        company=company,
-        contact=contact,
-        status='open',
+    whatsapp_account = (
+        conversation.whatsapp_account
+        or contact.company.whatsapp_accounts.filter(is_active=True).first()
     )
 
-    # Extrai o conteúdo da mensagem
-    content = ''
-    if msg_type == 'text':
-        content = msg.get('text', {}).get('body', '')
-    elif msg_type in ['image', 'document', 'audio', 'video']:
-        media_info = msg.get(msg_type, {})
-        content = media_info.get('caption', f'[{msg_type}]')
-    else:
-        content = f'[{msg_type}]'
+    if not whatsapp_account:
+        return Response(
+            {"detail": "Conta WhatsApp ativa não encontrada para a empresa."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
-    # Salva a mensagem
-    message = Message.objects.create(
-        company=company,
+    phone_number_id = getattr(settings, 'WHATSAPP_PHONE_NUMBER_ID', '')
+    access_token = getattr(settings, 'WHATSAPP_ACCESS_TOKEN', '')
+
+    if not phone_number_id or not access_token:
+        return Response(
+            {"detail": "Credenciais do WhatsApp não configuradas."},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    provider_response = send_whatsapp_text_message(
+        phone_number_id=phone_number_id,
+        access_token=access_token,
+        to=contact.whatsapp_id,
+        message=message_text,
+    )
+
+    provider_message_id = None
+    if isinstance(provider_response, dict):
+        messages = provider_response.get('messages', [])
+        if messages and isinstance(messages, list):
+            provider_message_id = messages[0].get('id')
+
+    outbound_message = register_outbound_message(
+        company=contact.company,
         conversation=conversation,
         contact=contact,
-        direction='inbound',
-        message_type=msg_type if msg_type in dict(Message.TYPE_CHOICES) else 'text',
-        provider_message_id=msg_id,
-        content=content,
-        status='received',
-        raw_payload_json=msg,
+        content=message_text,
+        provider_message_id=provider_message_id,
+        raw_payload_json=provider_response if isinstance(provider_response, dict) else {},
+        message_type='text',
+        source='n8n',
+        sender_type='bot',
+        status='sent' if provider_message_id else 'failed',
     )
 
-    # Atualiza timestamp da conversa
-    from django.utils import timezone
-    conversation.last_message_at = timezone.now()
-    conversation.save(update_fields=['last_message_at'])
+    return Response(
+        {
+            "success": provider_message_id is not None,
+            "message_id": outbound_message.id,
+            "provider_message_id": provider_message_id,
+            "provider_response": provider_response,
+        },
+        status=status.HTTP_200_OK,
+    )
 
-    logger.info(f'Mensagem salva: {message.id} de {contact} para {company}')
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def message_context(request: HttpRequest, message_id: int):
+    company_id = request.headers.get('X-Company-Id')
+
+    queryset = Message.objects.select_related(
+        'company',
+        'contact',
+        'conversation',
+    ).filter(id=message_id)
+
+    if company_id:
+        queryset = queryset.filter(company_id=company_id)
+
+    message = queryset.first()
+
+    if not message:
+        return Response(
+            {"detail": "Mensagem não encontrada."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    serializer = MessageContextSerializer(message)
+    return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-def _process_status_update(company, status_update):
-    """
-    Atualiza o status de uma mensagem enviada (sent, delivered, read, failed).
-    """
-    msg_id = status_update.get('id', '')
-    new_status = status_update.get('status', '')
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def recent_conversation_messages(request: HttpRequest, conversation_id: int):
+    company_id = request.headers.get('X-Company-Id')
 
-    status_map = {
-        'sent': 'sent',
-        'delivered': 'delivered',
-        'read': 'read',
-        'failed': 'failed',
-    }
+    queryset = Message.objects.filter(
+        conversation_id=conversation_id,
+    )
 
-    mapped_status = status_map.get(new_status)
-    if not mapped_status or not msg_id:
-        return
+    if company_id:
+        queryset = queryset.filter(company_id=company_id)
 
-    updated = Message.objects.filter(
-        company=company,
-        provider_message_id=msg_id,
-    ).update(status=mapped_status)
+    queryset = queryset.order_by('-created_at')[:20]
+    queryset = sorted(queryset, key=lambda m: m.created_at)
 
-    if updated:
-        logger.info(f'Status atualizado: {msg_id} -> {mapped_status}')
+    serializer = RecentMessageSerializer(queryset, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)

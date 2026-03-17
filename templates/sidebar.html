@@ -9,109 +9,159 @@
 		</svg>
 	</div>
 
-
 	<a class="px-16 pt-0 pb-16 md2:pt-32 flex items-center logo border-b border-neutral-05 relative"
-		href="{% url 'home' %}">
-		<!-- <img class="w-[190px]" src="{% static 'home/assets/src/images/logo.png' %}"> -->
+		href="{% url 'dashboard:home' %}">
 		<img class="logo-principal" src="{% static 'front_assets/assets/src/images/logo-fechada.png' %}">
-		Boillerplate
+		WhatsApp SaaS
 	</a>
 
 	<ul class="sidebar-items" js-menu-lista>
+
 		<div class="categoria px-32 mt-16">
-			<h3 class="">Categoria 1</h3>
+			<h3>Operação</h3>
 		</div>
-		<!-- <li class="group item-0 whitespace-nowrap">
-			<a class="menu-item group">
-				<div class="icone">
-					<svg class="w-24 h-24 grow-0 shrink-0">
-						<use xlink:href="#icone-documents-file-text"></use>
-					</svg>
-				</div>
 
-				<p>Visualizar Relatórios</p>
-				<svg class="icon group-hover:opacity-100 icon-arrow">
-					<use xlink:href="#icone-arrow-left"></use>
-				</svg>
-
-			</a>
-		</li> -->
 		<li class="group item-0 whitespace-nowrap" js-lista-name="dashboard">
-			<a class="menu-item group">
+			<a href="{% url 'dashboard:home' %}"
+			   class="menu-item group {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
 				<div class="icone">
 					<svg class="w-24 h-24 grow-0 shrink-0">
 						<use xlink:href="#icone-documents-file-text"></use>
 					</svg>
 				</div>
-
 				<p>Dashboard</p>
 				<svg class="icon group-hover:opacity-100 icon-arrow">
 					<use xlink:href="#icone-arrow-left"></use>
 				</svg>
-
 			</a>
 		</li>
 
-		<div class="categoria px-32 mt-16">
-			<h3 class="text-xs font-bold text-neutral-50 transition-opacity opacity-100">Categoria 2</h3>
-		</div>
+		<li class="group item-0 whitespace-nowrap">
+			<a href="{% url 'dashboard:agent_config' %}"
+			   class="menu-item group {% if request.resolver_match.url_name == 'agent_config' %}active{% endif %}">
+				<div class="icone">
+					<svg class="w-24 h-24 grow-0 shrink-0">
+						<use xlink:href="#icone-Settings"></use>
+					</svg>
+				</div>
+				<p>Agente</p>
+				<svg class="icon group-hover:opacity-100 icon-arrow">
+					<use xlink:href="#icone-arrow-left"></use>
+				</svg>
+			</a>
+		</li>
 
-		<li class="group item-0 whitespace-nowrap" js-lista-name="link_1">
-			<a class="menu-item group">
+		<li class="group item-0 whitespace-nowrap">
+			<a href="{% url 'dashboard:template_list' %}"
+			   class="menu-item group {% if request.resolver_match.url_name == 'template_list' or request.resolver_match.url_name == 'template_create' or request.resolver_match.url_name == 'template_edit' %}active{% endif %}">
+				<div class="icone">
+					<svg class="w-24 h-24 grow-0 shrink-0">
+						<use xlink:href="#icone-documents-file-text"></use>
+					</svg>
+				</div>
+				<p>Templates</p>
+				<svg class="icon group-hover:opacity-100 icon-arrow">
+					<use xlink:href="#icone-arrow-left"></use>
+				</svg>
+			</a>
+		</li>
+
+		<li class="group item-0 whitespace-nowrap">
+			<a href="{% url 'dashboard:contact_list' %}"
+			   class="menu-item group {% if request.resolver_match.url_name == 'contact_list' %}active{% endif %}">
 				<div class="icone">
 					<svg class="w-24 h-24 grow-0 shrink-0">
 						<use xlink:href="#icone-Group"></use>
 					</svg>
 				</div>
-
-				<p>Link 1 </p>
+				<p>Contatos</p>
 				<svg class="icon group-hover:opacity-100 icon-arrow">
+					<use xlink:href="#icone-arrow-left"></use>
+				</svg>
+			</a>
+		</li>
+
+		<li class="group item-0 whitespace-nowrap">
+			<a href="{% url 'dashboard:charge_list' %}"
+			   class="menu-item group {% if request.resolver_match.url_name == 'charge_list' %}active{% endif %}">
+				<div class="icone">
+					<svg class="w-24 h-24 grow-0 shrink-0">
+						<use xlink:href="#icone-business"></use>
+					</svg>
+				</div>
+				<p>Cobranças</p>
+				<svg class="icon group-hover:opacity-100 icon-arrow">
+					<use xlink:href="#icone-arrow-left"></use>
+				</svg>
+			</a>
+		</li>
+
+		<div class="categoria px-32 mt-16">
+			<h3 class="text-xs font-bold text-neutral-50 transition-opacity opacity-100">
+				Sistema
+			</h3>
+		</div>
+
+		<li class="group item-0 whitespace-nowrap">
+			<a href="{% url 'dashboard:integrations' %}"
+			   class="menu-item group {% if request.resolver_match.url_name == 'integrations' %}active{% endif %}">
+				<div class="icone">
+					<svg class="w-24 h-24 grow-0 shrink-0">
+						<use xlink:href="#icone-Settings"></use>
+					</svg>
+				</div>
+				<p>Integrações</p>
+				<svg class="icon group-hover:opacity-100 icon-arrow">
+					<use xlink:href="#icone-arrow-left"></use>
+				</svg>
+			</a>
+		</li>
+
+		<li class="group item-0 whitespace-nowrap">
+			<a href="{% url 'dashboard:home' %}" class="menu-item group">
+				<div class="icone">
+					<svg class="w-24 h-24 grow-0 shrink-0">
+						<use xlink:href="#icone-Settings"></use>
+					</svg>
+				</div>
+				<p>Configurações</p>
+				<svg class="icon group-hover:opacity-100 icon-arrow">
+					<use xlink:href="#icone-arrow-left"></use>
+				</svg>
+			</a>
+		</li>
+
+		<li class="hidden" js-lista-name="link_1">
+			<a class="menu-item group" href="#">
+				<div class="icone">
+					<svg class="w-24 h-24 grow-0 shrink-0">
+						<use xlink:href="#icone-Group"></use>
+					</svg>
+				</div>
+				<p>Compatibilidade</p>
+				<svg class="icon icon-arrow">
 					<use xlink:href="#icone-arrow-left"></use>
 				</svg>
 			</a>
 		</li>
 
 		<li js-lista-name="hidden" class="hidden click-hidden"></li>
+
 	</ul>
 
 	<div class="m-16 flex flex-col gap-8">
 		{% if user.is_superuser %}
-			<a href="{% url 'admin:index' %}" target="_blank" js-lista-name="controladoria"
+			<a href="{% url 'admin:index' %}" target="_blank"
 				class="h-40 whitespace-nowrap menu-item group">
-				<p class="inline-flex text-white font-medium text-sm leading-100">Admin</p>
-			</a>
-		{% endif %}
-
-		{% if is_dev %}
-			<a href="{% url 'design_system' %}" target="_blank" js-lista-name="controladoria"
-				class="h-40 whitespace-nowrap menu-item group">
-				<p class="inline-flex text-white font-medium text-sm leading-100">Design System</p>
-			</a>
-
-			<a href="{% url 'svg_viewer' %}" target="_blank" js-lista-name="controladoria"
-				class="h-40 whitespace-nowrap menu-item group">
-				<p class="inline-flex text-white font-medium text-sm leading-100">SVG's</p>
-			</a>
-
-			<a href="{% url 'django-admindocs-docroot' %}" target="_blank" js-lista-name="controladoria"
-				class="h-40 whitespace-nowrap menu-item group">
-				<p class="inline-flex text-white font-medium text-sm leading-100">Admin docs</p>
-			</a>
-
-			<a href="{% url 'swagger' %}" target="_blank" js-lista-name="controladoria"
-				class="h-40 whitespace-nowrap menu-item group">
-				<p class="inline-flex text-white font-medium text-sm leading-100">API docs - Swagger</p>
-			</a>
-
-			<a href="{% url 'redoc' %}" target="_blank" js-lista-name="controladoria"
-				class="h-40 whitespace-nowrap menu-item group">
-				<p class="inline-flex text-white font-medium text-sm leading-100">API docs - Redoc</p>
+				<p class="inline-flex text-white font-medium text-sm leading-100">
+					Admin
+				</p>
 			</a>
 		{% endif %}
 	</div>
 
-	<div class="sidebar-footer ">
-		<div class="user ">
+	<div class="sidebar-footer">
+		<div class="user">
 			{% if user.is_authenticated %}
 				<a class="foto relative" href="#">
 					<svg class="icone-hover">
@@ -128,9 +178,9 @@
 
 			<div class="user-info">
 				{% if user.get_full_name %}
-					<h3>{{user.get_full_name}}</h3>
+					<h3>{{ user.get_full_name }}</h3>
 				{% else %}
-					<h3>Sem nome</h3>
+					<h3>{{ user.username }}</h3>
 				{% endif %}
 			</div>
 		</div>
@@ -144,7 +194,9 @@
 					Sair
 				</a>
 			</div>
-			<button type="button" class="botao-opcoes"
+
+			<button type="button"
+				class="botao-opcoes"
 				onclick="GLOBAL.toggleClassOnButtonClick('.opcoes-container','ativar')">
 				<svg>
 					<use xlink:href="#icone-dots"></use>
@@ -152,5 +204,7 @@
 			</button>
 		</div>
 	</div>
+
 </nav>
+
 <div class="nav-fundo"></div>

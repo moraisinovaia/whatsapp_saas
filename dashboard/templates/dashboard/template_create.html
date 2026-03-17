@@ -1,0 +1,37 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dashboard_content %}
+<h2 class="text-xl font-semibold text-neutral-100 mb-16">Novo Template</h2>
+
+<div class="card p-32" style="max-width: 600px;">
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="mb-20">
+            <label class="block mb-4 text-sm font-medium text-neutral-80">Nome</label>
+            <input type="text" name="name" required class="input-text h-48 w-full">
+        </div>
+
+        <div class="mb-20">
+            <label class="block mb-4 text-sm font-medium text-neutral-80">Tipo</label>
+            <div class="select-container h-48">
+                <select name="template_type" js-choices>
+                    {% for value, label in type_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-20">
+            <label class="block mb-4 text-sm font-medium text-neutral-80">Conteúdo da Mensagem</label>
+            <textarea name="content" rows="6" required class="input-text w-full" style="height: auto; min-height: 150px;"></textarea>
+        </div>
+
+        <div class="flex gap-8">
+            <button type="submit" class="btn primary h-48">Salvar</button>
+            <a href="{% url 'dashboard:template_list' %}" class="btn secondary h-48">Cancelar</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

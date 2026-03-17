@@ -1,0 +1,201 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dashboard_content %}
+
+<div class="flex items-start justify-between mb-24">
+    <div>
+        <h1 class="text-3xl font-bold text-neutral-100">Agente</h1>
+        <p class="text-sm text-neutral-60 mt-8">
+            Configure o comportamento do agente da empresa
+            <span class="font-semibold text-neutral-90">{{ company.name }}</span>
+        </p>
+    </div>
+
+    <div class="flex gap-8">
+        <a href="{% url 'dashboard:template_list' %}" class="btn secondary h-40">
+            Ver templates
+        </a>
+    </div>
+</div>
+
+
+<form method="post" class="flex flex-col gap-16">
+
+    {% csrf_token %}
+
+    <div class="card p-24">
+
+        <h3 class="text-lg font-semibold text-neutral-100 mb-16">
+            Informações principais
+        </h3>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+
+            <div>
+                <label class="text-sm font-semibold text-neutral-80 block mb-8">
+                    Nome do agente
+                </label>
+
+                <input
+                    type="text"
+                    name="agent_name"
+                    value="{{ agent_config.agent_name }}"
+                    class="w-full"
+                >
+            </div>
+
+            <div>
+                <label class="text-sm font-semibold text-neutral-80 block mb-8">
+                    Tom de voz
+                </label>
+
+                <input
+                    type="text"
+                    name="tone_of_voice"
+                    value="{{ agent_config.tone_of_voice }}"
+                    class="w-full"
+                >
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="card p-24">
+
+        <h3 class="text-lg font-semibold text-neutral-100 mb-16">
+            Prompt do agente
+        </h3>
+
+        <label class="text-sm font-semibold text-neutral-80 block mb-8">
+            Instrução principal do agente
+        </label>
+
+        <textarea
+            name="prompt_base"
+            rows="8"
+            class="w-full"
+        >{{ agent_config.prompt_base }}</textarea>
+
+        <p class="text-xs text-neutral-60 mt-8">
+            Este prompt define como o agente deve responder aos clientes.
+        </p>
+
+    </div>
+
+
+    <div class="card p-24">
+
+        <h3 class="text-lg font-semibold text-neutral-100 mb-16">
+            Transferência para humano
+        </h3>
+
+        <div class="flex flex-col gap-16">
+
+            <label class="flex items-center gap-8">
+
+                <input
+                    type="checkbox"
+                    name="transfer_to_human_enabled"
+                    {% if agent_config.transfer_to_human_enabled %}checked{% endif %}
+                >
+
+                <span class="text-sm text-neutral-80">
+                    Permitir transferência para atendimento humano
+                </span>
+
+            </label>
+
+
+            <div>
+
+                <label class="text-sm font-semibold text-neutral-80 block mb-8">
+                    Mensagem de transferência
+                </label>
+
+                <textarea
+                    name="handoff_message"
+                    rows="4"
+                    class="w-full"
+                >{{ agent_config.handoff_message }}</textarea>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="card p-24">
+
+        <h3 class="text-lg font-semibold text-neutral-100 mb-16">
+            Horário e status
+        </h3>
+
+        <div class="flex flex-col gap-16">
+
+            <div>
+
+                <label class="text-sm font-semibold text-neutral-80 block mb-8">
+                    Mensagem fora do horário
+                </label>
+
+                <textarea
+                    name="out_of_hours_message"
+                    rows="4"
+                    class="w-full"
+                >{{ agent_config.out_of_hours_message }}</textarea>
+
+            </div>
+
+
+            <label class="flex items-center gap-8">
+
+                <input
+                    type="checkbox"
+                    name="is_active"
+                    {% if agent_config.is_active %}checked{% endif %}
+                >
+
+                <span class="text-sm text-neutral-80">
+                    Agente ativo
+                </span>
+
+            </label>
+
+        </div>
+
+    </div>
+
+
+    <div class="card p-24">
+
+        <div class="flex items-center justify-between">
+
+            <div>
+                <h3 class="text-lg font-semibold text-neutral-100">
+                    Resumo
+                </h3>
+
+                <p class="text-sm text-neutral-60 mt-8">
+                    Templates ativos vinculados à empresa:
+                    <strong>{{ templates_count }}</strong>
+                </p>
+
+            </div>
+
+            <button
+                type="submit"
+                class="btn primary h-40"
+            >
+                Salvar configurações
+            </button>
+
+        </div>
+
+    </div>
+
+</form>
+
+{% endblock %}

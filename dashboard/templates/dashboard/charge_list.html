@@ -1,0 +1,60 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dashboard_content %}
+<h2 class="text-xl font-semibold text-neutral-100 mb-16">Cobranças</h2>
+
+<div class="card p-0">
+    <div class="table-basic">
+        <table>
+            <thead>
+                <tr>
+                    <th><p>Contato</p></th>
+                    <th><p>Descrição</p></th>
+                    <th class="number"><p>Valor</p></th>
+                    <th><p>Vencimento</p></th>
+                    <th><p>Status</p></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for charge in charges %}
+                <tr>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <p class="font-semibold">{{ charge.contact.name|default:charge.contact.phone }}</p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <p>{{ charge.description }}</p>
+                        </div>
+                    </td>
+                    <td class="number">
+                        <div class="px-8 py-10 td-container">
+                            <span class="font-bold">R$ {{ charge.amount }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <p>{{ charge.due_date|date:"d/m/Y" }}</p>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="px-8 py-10 td-container">
+                            <span class="badge">{{ charge.get_status_display }}</span>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        <div class="px-8 py-32 td-container justify-center">
+                            <p class="text-neutral-40">Nenhuma cobrança ainda.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

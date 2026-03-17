@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+{% include 'top_bar.html' %}
+
+<main class="container-content pt-0">
+
+    <div class="flex justify-end mb-8">
+        <span class="text-sm text-neutral-60">
+            {{ company.name }}
+        </span>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="card !bg-green-50 !border-green-200 mb-16 p-16">
+            <p class="text-sm text-green-800">{{ message }}</p>
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% block dashboard_content %}
+    {% endblock %}
+
+</main>
+
+{% endblock %}

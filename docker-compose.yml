@@ -18,14 +18,14 @@ services:
       - "6381:6379"
 
   django:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.django
+    build: .
     restart: always
     env_file:
       - .env
     environment:
       DATABASE_URL: postgres://whatsapp_saas:whatsapp_saas_dev@db:5432/whatsapp_saas
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/process-inbound-event
+      N8N_INTERNAL_GATEWAY_TOKEN: processor_token_2026
     volumes:
       - .:/app
       - static_files:/app/static
@@ -53,6 +53,12 @@ services:
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_BASIC_AUTH_USER=admin
       - N8N_BASIC_AUTH_PASSWORD=admin123
+      - N8N_INTERNAL_GATEWAY_TOKEN=inbound_gateway_2026
+      - N8N_INTERNAL_ROUTER_TOKEN=router_token_2026
+      - N8N_INTERNAL_PROCESSOR_TOKEN=processor_token_2026
+      - N8N_INTERNAL_SENDER_TOKEN=sender_token_2026
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
+      - N8N_RUNNERS_ENABLED=false
     volumes:
       - n8n_data:/home/node/.n8n
     ports:
@@ -75,6 +81,6 @@ services:
 
 volumes:
   postgres_data:
+  n8n_data:
   static_files:
   media_files:
-  n8n_data:
